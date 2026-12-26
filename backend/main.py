@@ -1,9 +1,12 @@
 import json
+from pathlib import Path as FilePath
 from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -23,9 +26,26 @@ async def lifespan(app):
         app.state.engine.dispose()
 
 
+swagger = FilePath(__file__).resolve().parents[1] / ".local/runtime/swagger"
 app = FastAPI(title="Объекты Сургута", version="1.0.0", lifespan=lifespan,
+              docs_url=None if swagger.is_dir() else "/docs",
+              redoc_url=None if swagger.is_dir() else "/redoc",
               description="Выборка OpenStreetMap · 18.12.2026 · рабочие границы v13. "
                           "Группа муниципальных зданий не подтверждает форму собственности.")
+if swagger.is_dir():
+    app.mount("/swagger", StaticFiles(directory=swagger), name="swagger")
+
+    @app.get("/docs", include_in_schema=False)
+    def offline_docs():
+        return get_swagger_ui_html(
+            openapi_url=app.openapi_url, title=app.title,
+            swagger_js_url="/swagger/swagger-ui-bundle.js",
+            swagger_css_url="/swagger/swagger-ui.css",
+            swagger_favicon_url="/swagger/favicon-32x32.png",
+            swagger_ui_parameters={"validatorUrl": None},
+        )
+
+
 app.add_middleware(CORSMiddleware, allow_methods=["GET"],
                    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"])
 

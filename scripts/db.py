@@ -10,7 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / ".local"
-BIN = LOCAL / "pgsql/bin"
+BIN = LOCAL / ("runtime/pgsql/bin" if (LOCAL / "runtime/pgsql/bin/pg_ctl.exe").exists() else "pgsql/bin")
 DB = LOCAL / "cluster"
 PW = LOCAL / "password"
 DATA = ROOT / "data"
